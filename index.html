@@ -9,6 +9,7 @@
   body{background:#00000a;overflow:hidden;font-family:'Georgia',serif}
   canvas{display:block}
   #ui{
+    display:none; /* Hides the control panel */
     position:fixed;top:20px;right:20px;z-index:100;
     background:rgba(2,4,20,0.92);border:1px solid rgba(210,150,40,0.35);
     border-radius:10px;width:240px;backdrop-filter:blur(8px);
@@ -77,11 +78,26 @@
   <b>POSON POYA</b> · Celebrating the arrival of Buddhism in Sri Lanka by Arahat Mahinda · <b>Atapattama</b> — Eight paths to liberation · Drag to orbit · Scroll to zoom
 </div>
 
+<audio id="posonSong" src="song.mp3" loop></audio>
+
 <script type="importmap">
 {"imports":{"three":"https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.module.js"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
+
+// ─── AUDIO SYSTEM ────────────────────────────────────────────────────────────
+const bgAudio = document.getElementById('posonSong');
+let audioStarted = false;
+
+// Function to play audio on first user interaction
+const startAudio = () => {
+  if (!audioStarted) {
+    bgAudio.volume = 0.6; // Adjust volume here if needed (0.0 to 1.0)
+    bgAudio.play().catch(e => console.warn("Browser prevented autoplay:", e));
+    audioStarted = true;
+  }
+};
 
 // ─── PARAMS ──────────────────────────────────────────────────────────────────
 const P = { rotSpeed:1, blinkRate:1, windStr:0.5, col1:'#d4682a', col2:'#1a5f7a' };
@@ -104,7 +120,13 @@ camera.position.set(0, 3, 16);
 // ─── ORBIT CONTROLS (smooth) ─────────────────────────────────────────────────
 let isDrag=false, mouse={x:0,y:0}, camTheta=0, camPhi=0.22, camR=16;
 let velTheta=0, velPhi=0;
-renderer.domElement.addEventListener('mousedown', e=>{isDrag=true;mouse={x:e.clientX,y:e.clientY}});
+
+// Listeners modified to also start the audio
+renderer.domElement.addEventListener('mousedown', e=>{
+  isDrag=true;
+  mouse={x:e.clientX,y:e.clientY};
+  startAudio(); // Trigger audio start
+});
 window.addEventListener('mouseup', ()=>isDrag=false);
 window.addEventListener('mousemove', e=>{
   if(!isDrag) return;
@@ -116,7 +138,10 @@ renderer.domElement.addEventListener('wheel', e=>{
   camR = Math.max(6, Math.min(30, camR + e.deltaY*0.02));
 },{passive:true});
 let lastT=null;
-renderer.domElement.addEventListener('touchstart',e=>{if(e.touches.length===1)lastT={x:e.touches[0].clientX,y:e.touches[0].clientY}});
+renderer.domElement.addEventListener('touchstart',e=>{
+  if(e.touches.length===1)lastT={x:e.touches[0].clientX,y:e.touches[0].clientY};
+  startAudio(); // Trigger audio start on mobile
+},{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{
   if(e.touches.length===1&&lastT){
     velTheta-=(e.touches[0].clientX-lastT.x)*0.004;
@@ -135,8 +160,6 @@ const rimLight  = new THREE.DirectionalLight(0x220033, 0.6);
 rimLight.position.set(-5, 8, -3); scene.add(rimLight);
 
 // ─── MANDALA TEXTURE FACTORY ─────────────────────────────────────────────────
-// Inspired by: Sandakadapahana moonstone, lotus stupa carvings, Dambulla temple motifs,
-// Dharma chakra geometry, Ruwanvelisaya concentric ring patterns
 function makeMandalaTexture(type, W=256) {
   const cv = document.createElement('canvas');
   cv.width = cv.height = W;
@@ -150,12 +173,10 @@ function makeMandalaTexture(type, W=256) {
   };
 
   if (type === 'lotus-warm') {
-    // Sandakadapahana-style lotus with concentric flame rings
     const grad = cx.createRadialGradient(C,C,0,C,C,C);
     grad.addColorStop(0,'#ffcc44'); grad.addColorStop(0.3,'#e07020');
     grad.addColorStop(0.7,'#9a3010'); grad.addColorStop(1,'#4a1008');
     cx.fillStyle=grad; cx.fillRect(0,0,W,W);
-    // concentric rings (moonstone style)
     for(let r=0.12;r<0.48;r+=0.09){
       cx.beginPath(); cx.arc(C,C,r*W,0,Math.PI*2);
       cx.strokeStyle='rgba(255,200,60,0.4)'; cx.lineWidth=1.5; cx.stroke();
@@ -163,11 +184,9 @@ function makeMandalaTexture(type, W=256) {
     drawLotus(cx, C, C, W*0.38, 8, '#ff9933', '#ffcc44', '#ff5500');
     drawLotus(cx, C, C, W*0.2,  6, '#ffee88', '#ffe000', '#ffaa00');
     drawCenterDot(cx, C, C, W*0.06, '#fff5cc', '#ffcc00');
-    // eight petal outlines (Eightfold Path)
     drawPetalOutlines(cx, C, C, W*0.45, 8, 'rgba(255,220,80,0.5)');
   }
   else if (type === 'lotus-cool') {
-    // Dambulla cave temple style — deep teal with orange lotus
     const grad = cx.createRadialGradient(C,C,0,C,C,C);
     grad.addColorStop(0,'#2a8aaa'); grad.addColorStop(0.4,'#0f4a65');
     grad.addColorStop(0.8,'#062035'); grad.addColorStop(1,'#020a14');
@@ -182,15 +201,12 @@ function makeMandalaTexture(type, W=256) {
     drawPetalOutlines(cx, C, C, W*0.47, 12, 'rgba(255,180,60,0.45)');
   }
   else if (type === 'dharma-wheel') {
-    // Dharmachakra — Anuradhapura stupa carvings
     cx.fillStyle='#1a0a02'; cx.fillRect(0,0,W,W);
     const g2 = cx.createRadialGradient(C,C,W*0.05,C,C,C*0.9);
     g2.addColorStop(0,'rgba(255,200,60,0.6)'); g2.addColorStop(1,'rgba(60,20,0,0)');
     cx.fillStyle=g2; cx.fillRect(0,0,W,W);
-    // outer ring
     cx.beginPath();cx.arc(C,C,C*0.9,0,Math.PI*2);cx.strokeStyle='#d4a030';cx.lineWidth=5;cx.stroke();
     cx.beginPath();cx.arc(C,C,C*0.75,0,Math.PI*2);cx.strokeStyle='rgba(212,160,48,0.6)';cx.lineWidth=2;cx.stroke();
-    // 12 spokes
     for(let i=0;i<12;i++){
       const a=i/12*Math.PI*2;
       cx.beginPath();
@@ -198,13 +214,10 @@ function makeMandalaTexture(type, W=256) {
       cx.lineTo(C+Math.cos(a)*C*0.88, C+Math.sin(a)*C*0.88);
       cx.strokeStyle='#c89020'; cx.lineWidth=3; cx.stroke();
     }
-    // hub
     cx.beginPath();cx.arc(C,C,C*0.18,0,Math.PI*2);
     cx.fillStyle='#f0c040';cx.fill();
     cx.strokeStyle='#8b5010';cx.lineWidth=3;cx.stroke();
-    // inner lotus at hub
     drawLotus(cx,C,C,C*0.14,8,'#cc4400','#ff7700','#992200');
-    // decorative dots between spokes
     for(let i=0;i<12;i++){
       const a=(i+0.5)/12*Math.PI*2;
       cx.beginPath();cx.arc(C+Math.cos(a)*C*0.55,C+Math.sin(a)*C*0.55,4,0,Math.PI*2);
@@ -212,26 +225,21 @@ function makeMandalaTexture(type, W=256) {
     }
   }
   else if (type === 'bodhi-leaf') {
-    // Bodhi tree leaf pattern — symbol of enlightenment at Bodh Gaya / Anuradhapura
     const grad = cx.createLinearGradient(0,0,W,W);
     grad.addColorStop(0,'#3a1a04'); grad.addColorStop(1,'#1a0a02');
     cx.fillStyle=grad; cx.fillRect(0,0,W,W);
-    // Grid of diamond motifs (Atapattama panel style)
     const cols=3, rows=3, cw=W/cols, ch=W/rows;
     for(let r=0;r<rows;r++) for(let c=0;c<cols;c++){
       const x=cw*(c+0.5), y=ch*(r+0.5);
       drawDiamond(cx, x, y, cw*0.38, ch*0.38, '#c05020', '#ff8030', '#ffcc44');
     }
-    // overlay subtle lotus centre
     drawLotus(cx,C,C,W*0.15,6,'rgba(255,180,60,0.5)','rgba(255,220,80,0.4)','rgba(200,100,20,0.3)');
   }
   else if (type === 'flame-ring') {
-    // Moonstone fire ring — outer ring of Sandakadapahana
     cx.fillStyle='#0a0508'; cx.fillRect(0,0,W,W);
     const rg = cx.createRadialGradient(C,C,C*0.3,C,C,C);
     rg.addColorStop(0,'rgba(255,100,20,0.8)'); rg.addColorStop(0.5,'rgba(180,40,0,0.5)'); rg.addColorStop(1,'rgba(0,0,0,0)');
     cx.fillStyle=rg; cx.fillRect(0,0,W,W);
-    // flame petals around edge
     for(let i=0;i<16;i++){
       const a=i/16*Math.PI*2;
       cx.save(); cx.translate(C,C); cx.rotate(a);
@@ -245,7 +253,6 @@ function makeMandalaTexture(type, W=256) {
     drawCenterDot(cx,C,C,C*0.1,'#ffe060','#ffaa00');
   }
   else if (type === 'wicker') {
-    // Wicker/cross-hatch for satellite bodies
     cx.fillStyle='#3a2008'; cx.fillRect(0,0,W,W);
     cx.strokeStyle='rgba(200,140,40,0.55)'; cx.lineWidth=2;
     for(let i=0;i<W;i+=18){
@@ -257,7 +264,6 @@ function makeMandalaTexture(type, W=256) {
       cx.beginPath();cx.moveTo(i,0);cx.lineTo(i+W,W);cx.stroke();
       cx.beginPath();cx.moveTo(i,0);cx.lineTo(i-W,W);cx.stroke();
     }
-    // inner glow
     const ig=cx.createRadialGradient(C,C,0,C,C,C);
     ig.addColorStop(0,'rgba(255,200,80,0.5)'); ig.addColorStop(1,'rgba(0,0,0,0)');
     cx.fillStyle=ig; cx.fillRect(0,0,W,W);
@@ -340,10 +346,9 @@ const M = {
   dharmaTop: () => mat(0xd4a030, 0x886600, 0.7, TX.dharma, {rough:0.3,metal:0.4}),
 };
 
-// Updateable panel mats
 let WM = M.warmPanel(), CM = M.coolPanel();
 
-// ─── SCENE GROUPS (4 tiers) ───────────────────────────────────────────────────
+// ─── SCENE GROUPS ─────────────────────────────────────────────────────────────
 const T1=new THREE.Group(), T2=new THREE.Group(),
       T3=new THREE.Group(), T4=new THREE.Group();
 scene.add(T1,T2,T3,T4);
@@ -366,7 +371,6 @@ function coreSegment(group, y, h, panelMat, withMotif=true) {
   const seg = mesh(geo.oct(0.74, h), panelMat);
   seg.position.y = y;
   group.add(seg);
-  // bamboo frame uprights
   const bm = M.bamboo();
   for(let i=0;i<8;i++){
     const a=i/8*Math.PI*2;
@@ -374,7 +378,6 @@ function coreSegment(group, y, h, panelMat, withMotif=true) {
     bar.position.set(Math.cos(a)*0.77, y, Math.sin(a)*0.77);
     group.add(bar);
   }
-  // rings top/bottom
   const rm = M.bamboo();
   [-1,1].forEach(s=>{
     const ring = mesh(geo.torus(0.77,0.028,6,8), rm);
@@ -382,7 +385,6 @@ function coreSegment(group, y, h, panelMat, withMotif=true) {
     ring.position.y = y + s*h*0.5;
     group.add(ring);
   });
-  // mandala disc floating in front face (facing +Z)
   if(withMotif){
     const disc = mesh(
       new THREE.CircleGeometry(0.32,8),
@@ -394,7 +396,6 @@ function coreSegment(group, y, h, panelMat, withMotif=true) {
     );
     disc.position.set(0, y, 0.76);
     group.add(disc);
-    // opposite face with lotus
     const disc2 = mesh(
       new THREE.CircleGeometry(0.28,8),
       new THREE.MeshStandardMaterial({
@@ -415,18 +416,15 @@ function makeSatellite(parentGroup, wx, wy, wz) {
   const sg = new THREE.Group();
   sg.position.set(wx, wy, wz);
 
-  // inner glow sphere
   const body = mesh(geo.sphere(0.26,8), M.glow());
   sg.add(body);
 
-  // wicker cage — rings
   const wm = M.bamboo();
   for(let i=-2;i<=2;i++){
     const r = mesh(geo.torus(0.28,0.014,4,14), wm);
     r.rotation.x=Math.PI/2; r.position.y=i*0.09;
     sg.add(r);
   }
-  // wicker cage — verticals
   for(let i=0;i<10;i++){
     const a=i/10*Math.PI*2;
     const v = mesh(geo.box(0.016,0.52,0.016), wm);
@@ -434,23 +432,19 @@ function makeSatellite(parentGroup, wx, wy, wz) {
     sg.add(v);
   }
 
-  // mini pagoda roof (2-tier)
   [[0.32,0.18,0.34],[0.22,0.14,0.24]].forEach(([r,h,y])=>{
     const c = mesh(geo.cone(r,h), M.gold());
     c.position.y = y; sg.add(c);
     const rim = mesh(geo.torus(r,0.025,5,8), M.bamboo());
     rim.rotation.x=Math.PI/2; rim.position.y=y-h*0.48; sg.add(rim);
   });
-  // mini mandala on roof peak
   const topDisc = mesh(new THREE.CircleGeometry(0.08,8),
     new THREE.MeshStandardMaterial({map:TX.dharma,emissiveMap:TX.dharma,emissive:0xffbb00,emissiveIntensity:1.2,transparent:true,opacity:0.9,side:THREE.DoubleSide}));
   topDisc.position.y=0.43; sg.add(topDisc);
 
-  // light
   const light = new THREE.PointLight(0xff9944, 1.4, 3.0);
   sg.add(light);
 
-  // halo sprite
   const haloC = document.createElement('canvas'); haloC.width=haloC.height=64;
   const hCtx = haloC.getContext('2d');
   const hg = hCtx.createRadialGradient(32,32,0,32,32,32);
@@ -463,19 +457,15 @@ function makeSatellite(parentGroup, wx, wy, wz) {
   haloSpr.scale.set(1.2,1.2,1);
   sg.add(haloSpr);
 
-  // 3 red tassels (reli)
   const tassels=[];
   for(let t=0;t<3;t++){
     const ta=t/3*Math.PI*2;
     const tg=new THREE.Group();
     tg.position.set(Math.cos(ta)*0.09,-0.29,Math.sin(ta)*0.09);
-    // main strand
     const strand = mesh(geo.box(0.018,0.22,0.018), M.tassel());
     strand.position.y=-0.11; tg.add(strand);
-    // tip bead
     const bead = mesh(geo.sphere(0.025,4), M.gold());
     bead.position.y=-0.24; tg.add(bead);
-    // sub-strands
     for(let s=0;s<3;s++){
       const sa=ta+s*0.6;
       const sub=mesh(geo.box(0.009,0.12,0.009),M.tassel());
@@ -486,7 +476,6 @@ function makeSatellite(parentGroup, wx, wy, wz) {
     tassels.push({group:tg, phase:Math.random()*Math.PI*2, speed:0.7+Math.random()*0.8, baseAngle:ta});
   }
 
-  // suspension cord
   const lm = new THREE.LineBasicMaterial({color:0x7a4010});
   sg.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0.38,0),new THREE.Vector3(0,0.65,0)]),lm));
 
@@ -501,7 +490,6 @@ function makeArm(group, angle, radius, y, satCount) {
   const s=new THREE.Vector3(0.82,0,0), m=new THREE.Vector3(radius*0.65,-0.2,0), e=new THREE.Vector3(radius,-0.38,0);
   const curve=new THREE.QuadraticBezierCurve3(s,m,e);
   ag.add(mesh(geo.tube(new THREE.CatmullRomCurve3(curve.getPoints(14)),14,0.045), M.bamboo()));
-  // decorative ring at end
   const endRing=mesh(geo.torus(0.06,0.02,5,6),M.gold());
   endRing.position.copy(e); ag.add(endRing);
 
@@ -511,19 +499,15 @@ function makeArm(group, angle, radius, y, satCount) {
   }
 
   ag.position.y = y; group.add(ag);
-  // mirror
   const mg = ag.clone(true); mg.rotation.y = angle+Math.PI; group.add(mg);
 }
 
 // ─── BASE ─────────────────────────────────────────────────────────────────────
 {
-  // foundation plinth
   const plinth = mesh(geo.oct(1.15,0.35), M.coolPanel());
   plinth.position.y=-0.95; T1.add(plinth);
-  // moonstone-style concentric base
   const base = mesh(geo.oct(0.95,0.28), M.bodhiPanel());
   base.position.y=-0.62; T1.add(base);
-  // bodhi leaf motif ring
   for(let i=0;i<8;i++){
     const a=i/8*Math.PI*2;
     const leaf=mesh(new THREE.CircleGeometry(0.13,5),
@@ -532,37 +516,34 @@ function makeArm(group, angle, radius, y, satCount) {
     leaf.position.set(Math.cos(a)*0.8,-0.7,Math.sin(a)*0.8);
     T1.add(leaf);
   }
-  // flame ring base decoration
   const baseDisc=mesh(new THREE.CircleGeometry(0.9,8),
     new THREE.MeshStandardMaterial({map:TX.flame,emissiveMap:TX.flame,emissive:0xff5500,emissiveIntensity:0.5,side:THREE.DoubleSide,transparent:true,opacity:0.6}));
   baseDisc.rotation.x=-Math.PI/2; baseDisc.position.y=-0.78; T1.add(baseDisc);
 }
 
-// ─── TIER 1 — Bottom core (CW) ───────────────────────────────────────────────
+// ─── TIER 1 ──────────────────────────────────────────────────────────────────
 coreSegment(T1, 0.2,  0.80, CM);
 coreSegment(T1, 1.12, 0.72, WM);
 makeArm(T1, 0,           2.5, 0.85, 2);
 makeArm(T1, Math.PI/4,   2.3, 0.80, 2);
 
-// ─── TIER 2 — Middle core (CCW) ──────────────────────────────────────────────
+// ─── TIER 2 ──────────────────────────────────────────────────────────────────
 coreSegment(T2, 2.00, 0.72, CM);
 coreSegment(T2, 2.82, 0.65, WM);
 makeArm(T2, Math.PI/8,       2.0, 2.55, 3);
 makeArm(T2, Math.PI/8+Math.PI/4, 1.85, 2.50, 3);
 
-// ─── TIER 3 — Upper core (CW) ────────────────────────────────────────────────
+// ─── TIER 3 ──────────────────────────────────────────────────────────────────
 coreSegment(T3, 3.57, 0.65, CM);
 coreSegment(T3, 4.28, 0.55, WM);
 makeArm(T3, 0,               1.6, 3.90, 3);
 makeArm(T3, Math.PI/4,       1.5, 3.85, 2);
 
-// ─── TIER 4 — Pagoda crown + Dharmachakra (CCW) ──────────────────────────────
+// ─── TIER 4 ──────────────────────────────────────────────────────────────────
 {
-  // 3-tier pagoda roof
   [[0.95,0.38,4.85],[0.70,0.32,5.28],[0.48,0.26,5.65]].forEach(([r,h,y])=>{
     const c=mesh(geo.cone(r,h),M.gold()); c.position.y=y; T4.add(c);
     const rim=mesh(geo.torus(r,0.03,6,8),M.bamboo()); rim.rotation.x=Math.PI/2; rim.position.y=y-h*0.48; T4.add(rim);
-    // lotus petal ring at each roof tier
     for(let i=0;i<8;i++){
       const a=i/8*Math.PI*2;
       const p=mesh(new THREE.CircleGeometry(0.09,5),
@@ -572,28 +553,22 @@ makeArm(T3, Math.PI/4,       1.5, 3.85, 2);
     }
   });
 
-  // neck column
   const neck=mesh(geo.oct(0.32,0.55),M.gold()); neck.position.y=6.02; T4.add(neck);
   const neckBand=mesh(geo.torus(0.34,0.04,6,8),M.bamboo()); neckBand.rotation.x=Math.PI/2; neckBand.position.y=6.3; T4.add(neckBand);
 
-  // Dharmachakra wheel face plates
   const wheelY=6.62;
   const wheelFront=mesh(new THREE.CircleGeometry(0.7,8),
     new THREE.MeshStandardMaterial({map:TX.dharma,emissiveMap:TX.dharma,emissive:0xffbb00,emissiveIntensity:1.0,side:THREE.DoubleSide,transparent:true,opacity:0.95}));
   wheelFront.position.y=wheelY; T4.add(wheelFront);
 
-  // physical wheel ring
   const wring=mesh(geo.torus(0.68,0.07,8,12),M.dharmaTop()); wring.position.y=wheelY; T4.add(wring);
   const innerRing=mesh(geo.torus(0.30,0.045,6,12),M.gold()); innerRing.position.y=wheelY; T4.add(innerRing);
-  // hub
   const hub=mesh(new THREE.CylinderGeometry(0.13,0.13,0.14,8),M.gold()); hub.position.y=wheelY; T4.add(hub);
-  // 12 spokes
   for(let i=0;i<12;i++){
     const a=i/12*Math.PI*2;
     const spk=mesh(geo.box(0.56,0.04,0.04),M.bamboo());
     spk.rotation.y=a; spk.position.y=wheelY; T4.add(spk);
   }
-  // 8 jewel points (ashtamangala reference)
   for(let i=0;i<8;i++){
     const a=i/8*Math.PI*2;
     const gem=mesh(geo.sphere(0.065,5),
@@ -601,16 +576,13 @@ makeArm(T3, Math.PI/4,       1.5, 3.85, 2);
     gem.position.set(Math.cos(a)*0.68,wheelY,Math.sin(a)*0.68); T4.add(gem);
   }
 
-  // pinnacle flame finial
   const fin=mesh(geo.cone(0.1,0.45),
     new THREE.MeshStandardMaterial({color:0xffcc00,emissive:0xff8800,emissiveIntensity:1.4,roughness:0.2}));
   fin.position.y=7.08; T4.add(fin);
-  // finial glow point
   const finLight=new THREE.PointLight(0xffcc44,3,5); finLight.position.y=7.2; T4.add(finLight);
 }
 
 // ─── BAMBOO SKELETON OVERLAY ──────────────────────────────────────────────────
-// Diagonal cross-brace lines suggesting tied bamboo structure
 {
   const lm=new THREE.LineBasicMaterial({color:0x5a3510, transparent:true, opacity:0.6});
   for(let i=0;i<8;i++){
@@ -677,16 +649,14 @@ window.addEventListener('resize',()=>{
 
 // ─── ANIMATION ───────────────────────────────────────────────────────────────
 const clock=new THREE.Clock();
-// Smooth target rotation accumulators
 let r1=0,r2=0,r3=0,r4=0;
-const SPEED=[0.10,-0.065,0.085,-0.055]; // CW,CCW,CW,CCW — gentle, graceful
+const SPEED=[0.10,-0.065,0.085,-0.055];
 
 function animate() {
   requestAnimationFrame(animate);
   const t=clock.getElapsedTime();
   const dt=Math.min(clock.getDelta(),0.05);
 
-  // ── smooth orbit ──
   velTheta *= 0.92; velPhi *= 0.92;
   camTheta += velTheta; camPhi = Math.max(0.05,Math.min(0.95,camPhi+velPhi));
   camera.position.set(
@@ -696,16 +666,13 @@ function animate() {
   );
   camera.lookAt(0,3.2,0);
 
-  // ── tier rotation (smooth accumulation) ──
   const rs=P.rotSpeed;
   r1+=SPEED[0]*rs*0.016; T1.rotation.y=r1;
   r2+=SPEED[1]*rs*0.016; T2.rotation.y=r2;
   r3+=SPEED[2]*rs*0.016; T3.rotation.y=r3;
   r4+=SPEED[3]*rs*0.016; T4.rotation.y=r4;
 
-  // ── satellite flicker (asynchronous, layered harmonics) ──
   satellites.forEach((sat,i)=>{
-    // multi-frequency flicker — simulates real power fluctuation
     const f1=Math.sin(t*sat.blinkSpeed*P.blinkRate + sat.phase);
     const f2=Math.cos(t*sat.blinkSpeed*0.61*P.blinkRate + sat.phase*1.7);
     const f3=Math.sin(t*4.3*P.blinkRate + sat.phase*3.1)*0.3;
@@ -713,11 +680,9 @@ function animate() {
     sat.light.intensity = flicker * 2.8;
     if(sat.haloSpr) sat.haloSpr.material.opacity = flicker * 0.55;
 
-    // ── tassel wind sway ──
     const tierRot = i<satellites.length*0.25 ? r1 : i<satellites.length*0.5 ? r2 : i<satellites.length*0.75 ? r3 : r4;
     const wind=P.windStr;
     sat.tassels.forEach(ta=>{
-      // sway responds to tier rotation direction creating interference patterns
       const sx=Math.sin(t*ta.speed+ta.phase+tierRot*2)*0.28*wind;
       const sz=Math.cos(t*ta.speed*0.73+ta.phase*1.5-tierRot*1.5)*0.22*wind;
       ta.group.rotation.x += (sx - ta.group.rotation.x)*0.12;
@@ -725,7 +690,6 @@ function animate() {
     });
   });
 
-  // ── core glow breathe ──
   const breathe=1+0.15*Math.sin(t*0.35)+0.08*Math.sin(t*0.82);
   coreLight.intensity=8*breathe;
   topLight.intensity=4*breathe;
