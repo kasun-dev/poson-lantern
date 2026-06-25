@@ -3,13 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Poson Lantern — Sacred Lantern of Mihintale</title>
+<title>Poson Atapattama — Sacred Lantern of Mihintale</title>
 <style>
   *{margin:0;padding:0;box-sizing:border-box}
   body{background:#00000a;overflow:hidden;font-family:'Georgia',serif}
   canvas{display:block}
   #ui{
-    display:none; /* Hides the control panel */
+    display:none;
     position:fixed;top:20px;right:20px;z-index:100;
     background:rgba(2,4,20,0.92);border:1px solid rgba(210,150,40,0.35);
     border-radius:10px;width:240px;backdrop-filter:blur(8px);
@@ -36,9 +36,87 @@
     letter-spacing:2px;pointer-events:none;
   }
   #lore b{color:rgba(240,190,80,0.7)}
+
+  /* ── START SCREEN ─────────────────────────────────────────────────── */
+  #start-screen {
+    position:fixed; inset:0; z-index:999;
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    background:rgba(0,0,8,0.55);
+    backdrop-filter:blur(14px);
+    -webkit-backdrop-filter:blur(14px);
+    transition:opacity 1.1s ease, backdrop-filter 1.1s ease;
+  }
+  #start-screen.hidden {
+    opacity:0; pointer-events:none;
+    backdrop-filter:blur(0px);
+    -webkit-backdrop-filter:blur(0px);
+  }
+  .start-title {
+    color:#f0c060;
+    font-size:clamp(14px,3.5vw,22px);
+    letter-spacing:4px;
+    text-transform:uppercase;
+    margin-bottom:8px;
+    text-shadow:0 0 30px rgba(255,180,40,0.8);
+  }
+  .start-sub {
+    color:rgba(240,190,80,0.5);
+    font-size:clamp(10px,2vw,13px);
+    letter-spacing:3px;
+    margin-bottom:48px;
+  }
+  #start-btn {
+    position:relative;
+    width:100px; height:100px;
+    border-radius:50%;
+    border:2px solid rgba(240,180,60,0.6);
+    background:rgba(255,140,20,0.12);
+    cursor:pointer;
+    display:flex; align-items:center; justify-content:center;
+    transition:transform 0.2s, background 0.2s;
+    box-shadow:0 0 40px rgba(255,140,0,0.3), inset 0 0 20px rgba(255,140,0,0.1);
+  }
+  #start-btn:hover { transform:scale(1.08); background:rgba(255,140,20,0.22); }
+  #start-btn:active { transform:scale(0.96); }
+  /* Play triangle */
+  #start-btn::after {
+    content:'';
+    display:block;
+    width:0; height:0;
+    border-top:18px solid transparent;
+    border-bottom:18px solid transparent;
+    border-left:30px solid rgba(255,200,80,0.9);
+    margin-left:6px;
+  }
+  /* Pulse ring */
+  #start-btn::before {
+    content:'';
+    position:absolute; inset:-10px;
+    border-radius:50%;
+    border:1.5px solid rgba(240,180,60,0.35);
+    animation:pulse-ring 2s ease-out infinite;
+  }
+  @keyframes pulse-ring {
+    0%   { transform:scale(1);   opacity:0.6; }
+    100% { transform:scale(1.4); opacity:0; }
+  }
+  .start-hint {
+    margin-top:36px;
+    color:rgba(240,190,80,0.35);
+    font-size:11px;
+    letter-spacing:2px;
+  }
 </style>
 </head>
 <body>
+
+<div id="start-screen">
+  <div class="start-title">Poson Atapattama</div>
+  <div class="start-sub">Sacred Lantern of Mihintale</div>
+  <button id="start-btn" aria-label="Begin"></button>
+  <div class="start-hint">TAP TO BEGIN</div>
+</div>
 
 <div id="ui">
   <div id="ui-header">
@@ -75,7 +153,7 @@
 </div>
 
 <div id="lore">
-  <b>POSON POYA</b> · Celebrating the arrival of Buddhism in Sri Lanka by Arahat Mahinda · <b>Poson Lantern</b> — Drag to orbit · Scroll to zoom
+  <b>POSON POYA</b> · Celebrating the arrival of Buddhism in Sri Lanka by Arahat Mahinda · <b>Atapattama</b> — Eight paths to liberation · Drag to orbit · Scroll to zoom
 </div>
 
 <audio id="posonSong" src="song.mp3" loop></audio>
@@ -86,25 +164,36 @@
 <script type="module">
 import * as THREE from 'three';
 
-// ─── AUDIO SYSTEM ────────────────────────────────────────────────────────────
+// ─── START SCREEN + AUDIO ────────────────────────────────────────────────────
 const bgAudio = document.getElementById('posonSong');
-let audioStarted = false;
+const startScreen = document.getElementById('start-screen');
+let sceneStarted = false;
 
-// Function to play audio on first user interaction
+// Clock starts paused — we resume it when user taps start
 const startAudio = () => {
-  if (!audioStarted) {
-    bgAudio.volume = 0.6; // Adjust volume here if needed (0.0 to 1.0)
-    bgAudio.play().catch(e => console.warn("Browser prevented autoplay:", e));
-    audioStarted = true;
-  }
+  if (sceneStarted) return;
+  sceneStarted = true;
+  bgAudio.volume = 0.6;
+  bgAudio.play().catch(e => console.warn('Audio blocked:', e));
+  // Fade out and remove start screen
+  startScreen.classList.add('hidden');
+  setTimeout(() => startScreen.style.display = 'none', 1200);
 };
 
+document.getElementById('start-btn').addEventListener('click', startAudio);
+// Also allow tapping anywhere on start screen
+startScreen.addEventListener('click', startAudio);
+
 // ─── PARAMS ──────────────────────────────────────────────────────────────────
-const P = { rotSpeed:1, blinkRate:1, windStr:0.5, col1:'#d4682a', col2:'#1a5f7a' };
+const P = { rotSpeed:1.45, blinkRate:1.4, windStr:0.85, col1:'#d4682a', col2:'#1a5f7a' };
+
+// ─── MOBILE DETECTION ────────────────────────────────────────────────────────
+const isMobile = /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent) ||
+                 (window.innerWidth < 768 && 'ontouchstart' in window);
 
 // ─── RENDERER ────────────────────────────────────────────────────────────────
 const renderer = new THREE.WebGLRenderer({ antialias:true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(isMobile ? 1 : Math.min(devicePixelRatio, 2));
 renderer.setSize(innerWidth, innerHeight);
 renderer.toneMapping = THREE.ReinhardToneMapping;
 renderer.toneMappingExposure = 1.8;
@@ -112,20 +201,17 @@ document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x00000a);
-scene.fog = new THREE.FogExp2(0x00000a, 0.025);
+scene.fog = new THREE.FogExp2(0x00000a, 0.025); // overridden after water section
 
 const camera = new THREE.PerspectiveCamera(42, innerWidth/innerHeight, 0.1, 300);
 camera.position.set(0, 3, 16);
 
-// ─── ORBIT CONTROLS (smooth) ─────────────────────────────────────────────────
+// ─── ORBIT CONTROLS ──────────────────────────────────────────────────────────
 let isDrag=false, mouse={x:0,y:0}, camTheta=0, camPhi=0.22, camR=16;
 let velTheta=0, velPhi=0;
 
-// Listeners modified to also start the audio
 renderer.domElement.addEventListener('mousedown', e=>{
-  isDrag=true;
-  mouse={x:e.clientX,y:e.clientY};
-  startAudio(); // Trigger audio start
+  isDrag=true; mouse={x:e.clientX,y:e.clientY};
 });
 window.addEventListener('mouseup', ()=>isDrag=false);
 window.addEventListener('mousemove', e=>{
@@ -140,7 +226,6 @@ renderer.domElement.addEventListener('wheel', e=>{
 let lastT=null;
 renderer.domElement.addEventListener('touchstart',e=>{
   if(e.touches.length===1)lastT={x:e.touches[0].clientX,y:e.touches[0].clientY};
-  startAudio(); // Trigger audio start on mobile
 },{passive:true});
 renderer.domElement.addEventListener('touchmove',e=>{
   if(e.touches.length===1&&lastT){
@@ -150,11 +235,11 @@ renderer.domElement.addEventListener('touchmove',e=>{
   }
 },{passive:true});
 
-// ─── LIGHTS ───────────────────────────────────────────────────────────────────
-scene.add(new THREE.AmbientLight(0x0d0820, 2.0));
-const coreLight = new THREE.PointLight(0xff8822, 8, 15);
+// ─── LIGHTS ──────────────────────────────────────────────────────────────────
+scene.add(new THREE.AmbientLight(0x0d0820, 2.8));
+const coreLight = new THREE.PointLight(0xff8822, 11, 18);
 coreLight.position.set(0, 2.5, 0); scene.add(coreLight);
-const topLight  = new THREE.PointLight(0xffcc44, 4, 10);
+const topLight  = new THREE.PointLight(0xffcc44, 6, 12);
 topLight.position.set(0, 6.5, 0); scene.add(topLight);
 const rimLight  = new THREE.DirectionalLight(0x220033, 0.6);
 rimLight.position.set(-5, 8, -3); scene.add(rimLight);
@@ -165,12 +250,6 @@ function makeMandalaTexture(type, W=256) {
   cv.width = cv.height = W;
   const cx = cv.getContext('2d');
   const C = W/2;
-
-  const clr = {
-    warmBg:    '#c04010', warmPetal: '#f08820', warmAccent:'#ffe060',
-    coolBg:    '#0a3d55', coolPetal: '#e06a20', coolAccent:'#ffcc44',
-    goldRing:  '#d4a030', redDot:    '#cc2200', white:      'rgba(255,255,240,0.7)',
-  };
 
   if (type === 'lotus-warm') {
     const grad = cx.createRadialGradient(C,C,0,C,C,C);
@@ -596,10 +675,175 @@ makeArm(T3, Math.PI/4,       1.5, 3.85, 2);
   }
 }
 
-// ─── FLOOR ───────────────────────────────────────────────────────────────────
-const floor=mesh(new THREE.PlaneGeometry(80,80),
-  new THREE.MeshStandardMaterial({color:0x040210,roughness:1,metalness:0}));
-floor.rotation.x=-Math.PI/2; floor.position.y=-1.25; scene.add(floor);
+// ─── FLOOR (dark ground beyond pond) ─────────────────────────────────────────
+// ─── WATER SURFACE — seamless, no visible edge ───────────────────────────────
+// Strategy: one large square plane with vertex-colour alpha fade to black at edges,
+// sitting slightly below WATER_Y so it never clips with lotus pads.
+// A second, smaller bright-centre plane gives the pond shimmer.
+// Fog matches scene background so the plane simply dissolves into darkness.
+const WATER_Y = -1.25;
+
+// Re-tune fog to fully swallow the water edge distance (~22 units out)
+scene.fog = new THREE.FogExp2(0x00000a, isMobile ? 0.055 : 0.042);
+
+function makeWaterTexture(W=256) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = W;
+  const cx = cv.getContext('2d');
+  cx.fillStyle = '#020d18'; cx.fillRect(0,0,W,W);
+  for (let i = 0; i < 14; i++) {
+    const r = (i/14)*W*0.5 + 4;
+    cx.beginPath(); cx.arc(W/2, W/2, r, 0, Math.PI*2);
+    cx.strokeStyle = `rgba(60,140,180,${0.12 - i*0.006})`; cx.lineWidth = 1.5; cx.stroke();
+  }
+  cx.strokeStyle = 'rgba(100,200,240,0.06)'; cx.lineWidth = 1;
+  for (let i = 0; i < W; i += 18) {
+    cx.beginPath(); cx.moveTo(i,0); cx.lineTo(0,i); cx.stroke();
+    cx.beginPath(); cx.moveTo(i,W); cx.lineTo(W,i); cx.stroke();
+  }
+  return new THREE.CanvasTexture(cv);
+}
+
+const waterTex = makeWaterTexture(512);
+waterTex.wrapS = waterTex.wrapT = THREE.RepeatWrapping;
+waterTex.repeat.set(8, 8);
+
+// Large base plane — same colour as background so edges are invisible
+// Use PlaneGeometry with enough segments for vertex colour fade
+const BASE_SIZE = 120;
+const SEG = 12;
+const baseWaterGeo = new THREE.PlaneGeometry(BASE_SIZE, BASE_SIZE, SEG, SEG);
+
+// Apply vertex colours: full dark (scene bg) everywhere, slightly less dark in centre
+const bvColors = new Float32Array((SEG+1)*(SEG+1)*3);
+const halfB = BASE_SIZE / 2;
+const bpos = baseWaterGeo.attributes.position;
+for (let i = 0; i < bpos.count; i++) {
+  const px = bpos.getX(i), py = bpos.getY(i); // Y in plane = Z in world
+  const dist = Math.sqrt(px*px + py*py);
+  const t = Math.min(1, dist / (halfB * 0.55));
+  // Centre: very dark teal; edges: pure scene black
+  const r = (1-t) * (6/255);
+  const g = (1-t) * (24/255);
+  const b = (1-t) * (40/255);
+  bvColors[i*3]   = r;
+  bvColors[i*3+1] = g;
+  bvColors[i*3+2] = b;
+}
+baseWaterGeo.setAttribute('color', new THREE.BufferAttribute(bvColors, 3));
+
+const baseWaterMat = new THREE.MeshBasicMaterial({
+  vertexColors: true,
+  transparent: false, // no alpha needed — colour blends to bg
+});
+const baseWaterMesh = mesh(baseWaterGeo, baseWaterMat);
+baseWaterMesh.rotation.x = -Math.PI / 2;
+baseWaterMesh.position.y = WATER_Y - 0.01;
+scene.add(baseWaterMesh);
+
+// Smaller centre pond — the actual shimmering water, fades at its own edge
+const POND_R = 18;
+const pondGeo = new THREE.CircleGeometry(POND_R, 80);
+
+// Vertex alpha fade: full opacity at centre, zero at edge → blends into base
+const pvColors = new Float32Array(pondGeo.attributes.position.count * 4);
+const ppos = pondGeo.attributes.position;
+for (let i = 0; i < ppos.count; i++) {
+  const px = ppos.getX(i), py = ppos.getY(i);
+  const d = Math.sqrt(px*px + py*py);
+  const alpha = Math.max(0, 1 - Math.pow(d / POND_R, 1.6));
+  pvColors[i*4]   = 6/255;
+  pvColors[i*4+1] = 24/255;
+  pvColors[i*4+2] = 44/255;
+  pvColors[i*4+3] = alpha;
+}
+// Three.js MeshStandardMaterial doesn't support per-vertex alpha directly,
+// so we encode alpha into a custom fade via opacity + a radial transparent texture
+const fadeC = document.createElement('canvas'); fadeC.width = fadeC.height = 256;
+const fCtx = fadeC.getContext('2d');
+const fGrad = fCtx.createRadialGradient(128,128,0, 128,128,128);
+fGrad.addColorStop(0,   'rgba(255,255,255,1)');
+fGrad.addColorStop(0.55,'rgba(255,255,255,0.9)');
+fGrad.addColorStop(0.80,'rgba(255,255,255,0.4)');
+fGrad.addColorStop(1,   'rgba(255,255,255,0)');
+fCtx.fillStyle = fGrad; fCtx.fillRect(0,0,256,256);
+const fadeTex = new THREE.CanvasTexture(fadeC);
+
+const waterMat = new THREE.MeshStandardMaterial({
+  color: 0x061828,
+  emissive: 0x04101e,
+  emissiveIntensity: 0.5,
+  map: waterTex,
+  alphaMap: fadeTex,       // ← radial fade kills the hard circular edge
+  roughness: 0.08,
+  metalness: 0.55,
+  transparent: true,
+  opacity: 0.94,
+  depthWrite: false,
+});
+const waterMesh = mesh(pondGeo, waterMat);
+waterMesh.rotation.x = -Math.PI / 2;
+waterMesh.position.y = WATER_Y;
+scene.add(waterMesh);
+
+// Water glow sprite — soft teal halo over pond surface
+{
+  const wgc = document.createElement('canvas'); wgc.width = wgc.height = 256;
+  const wgx = wgc.getContext('2d');
+  const wgg = wgx.createRadialGradient(128,128,0,128,128,128);
+  wgg.addColorStop(0,'rgba(20,100,160,0.38)');
+  wgg.addColorStop(0.5,'rgba(10,60,120,0.18)');
+  wgg.addColorStop(1,'rgba(0,0,0,0)');
+  wgx.fillStyle=wgg; wgx.fillRect(0,0,256,256);
+  const wgSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(wgc),
+    blending: THREE.AdditiveBlending, transparent:true, depthWrite:false, opacity:0.7
+  }));
+  wgSprite.scale.set(28,5,1);
+  wgSprite.position.set(0, WATER_Y+0.05, 0);
+  scene.add(wgSprite);
+}
+
+// Ripple rings — animated expanding circles on water
+const RIPPLE_COUNT = isMobile ? 3 : 6;
+const ripples = [];
+function makeRippleMat() {
+  return new THREE.MeshBasicMaterial({
+    color: 0x80d0ff, transparent: true, opacity: 0.0,
+    side: THREE.FrontSide, depthWrite: false,
+  });
+}
+for (let i = 0; i < RIPPLE_COUNT; i++) {
+  const rg = new THREE.RingGeometry(0.01, 0.08, 32);
+  const rm = makeRippleMat();
+  const rMesh = mesh(rg, rm);
+  rMesh.rotation.x = -Math.PI/2;
+  rMesh.position.y = WATER_Y + 0.01;
+  // random positions on pond
+  const angle = Math.random()*Math.PI*2, radius = 2+Math.random()*9;
+  rMesh.position.x = Math.cos(angle)*radius;
+  rMesh.position.z = Math.sin(angle)*radius;
+  scene.add(rMesh);
+  ripples.push({ mesh:rMesh, phase: (i/6)*Math.PI*2, speed:0.4+Math.random()*0.3,
+    cx: Math.cos(angle)*radius, cz: Math.sin(angle)*radius });
+}
+
+// Lantern reflection sprite on water
+{
+  const rc = document.createElement('canvas'); rc.width=64; rc.height=128;
+  const rx = rc.getContext('2d');
+  const rg2 = rx.createLinearGradient(0,0,0,128);
+  rg2.addColorStop(0,'rgba(255,160,40,0.55)');
+  rg2.addColorStop(0.4,'rgba(255,100,20,0.25)');
+  rg2.addColorStop(1,'rgba(0,0,0,0)');
+  rx.fillStyle=rg2; rx.fillRect(0,0,64,128);
+  const refSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(rc),
+    blending: THREE.AdditiveBlending, transparent:true, depthWrite:false, opacity:0.5,
+  }));
+  refSprite.scale.set(1.2,3.5,1);
+  refSprite.position.set(0, WATER_Y+0.1, 0);
+  scene.add(refSprite);
+}
 
 // ─── STARS ───────────────────────────────────────────────────────────────────
 {
@@ -617,9 +861,293 @@ floor.rotation.x=-Math.PI/2; floor.position.y=-1.25; scene.add(floor);
   const hg=hx.createRadialGradient(64,64,0,64,64,64);
   hg.addColorStop(0,'rgba(255,160,40,0.7)'); hg.addColorStop(0.4,'rgba(255,80,20,0.3)'); hg.addColorStop(1,'rgba(0,0,0,0)');
   hx.fillStyle=hg; hx.fillRect(0,0,128,128);
-  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(hc),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.6}));
+  const halo=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(hx.canvas),blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.6}));
   halo.scale.set(9,9,1); halo.position.set(0,3,0); scene.add(halo);
 }
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// ─── BIG ANIMATED LOTUS FLOWERS ─────────────────────────────────────────────
+// ═══════════════════════════════════════════════════════════════════════════════
+
+// Global registry of all lotus flowers for animation
+const lotusFlowers = [];
+
+// Petal colors: light rose and white / near-transparent silk tones
+const PETAL_COLORS = [
+  { inner:'#ffe8f0', mid:'#ffb8d0', outer:'#ff8ab0', vein:'rgba(255,160,200,0.6)' }, // rosy pink
+  { inner:'#fff5f8', mid:'#ffd6e8', outer:'#ffaace', vein:'rgba(255,200,230,0.5)' }, // blush
+  { inner:'#ffffff', mid:'#ffe0ee', outer:'#ffbbd8', vein:'rgba(255,180,210,0.5)' }, // white-rose
+];
+
+// ─── SINGLE PETAL MESH BUILDER ───────────────────────────────────────────────
+// KEY FIX: petal shape is drawn from y=0 (base) upward to y=size (tip).
+// The mesh is then offset by -size in Y inside its pivot group so that the
+// pivot origin sits exactly at the petal BASE — rotation.x on the pivot
+// then correctly opens/closes the petal like a hinge at its base.
+function buildPetalMesh(size, colorSet) {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0);
+  shape.bezierCurveTo( size*0.40, size*0.10,  size*0.42, size*0.65,  0, size);
+  shape.bezierCurveTo(-size*0.42, size*0.65, -size*0.40, size*0.10,  0, 0);
+
+  const petalGeo = new THREE.ShapeGeometry(shape, 16);
+
+  // Vertex colour gradient base→mid→tip
+  const positions = petalGeo.attributes.position;
+  const colors = new Float32Array(positions.count * 3);
+  const cBase = new THREE.Color(colorSet.inner);
+  const cMid  = new THREE.Color(colorSet.mid);
+  const cTip  = new THREE.Color(colorSet.outer);
+  for (let i = 0; i < positions.count; i++) {
+    const py = Math.min(1, Math.max(0, positions.getY(i) / size));
+    const col = new THREE.Color();
+    col.lerpColors(py < 0.5 ? cBase : cMid, py < 0.5 ? cMid : cTip, py < 0.5 ? py*2 : (py-0.5)*2);
+    colors[i*3] = col.r; colors[i*3+1] = col.g; colors[i*3+2] = col.b;
+  }
+  petalGeo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+  // CRITICAL: translate geometry so base sits at local y=0 and tip at y=+size,
+  // then shift mesh down by -size so pivot origin = base hinge point
+  const petalMat = new THREE.MeshStandardMaterial({
+    vertexColors: true, transparent: true, opacity: 0.86,
+    side: THREE.DoubleSide, roughness: 0.5,
+    emissive: new THREE.Color(colorSet.mid), emissiveIntensity: 0.15,
+  });
+  const m = new THREE.Mesh(petalGeo, petalMat);
+  // Offset mesh so base (y=0) aligns with pivot — tip points upward by default
+  // We keep geometry as-is and let pivot handle the hinge
+  return m;
+}
+
+// ─── BUILD ONE COMPLETE LOTUS ─────────────────────────────────────────────────
+function buildLotus(posX, posY, posZ, scale=1.0, colorSetIndex=0, phaseOffset=0, parentGroup=null) {
+  const colorSet = PETAL_COLORS[colorSetIndex % PETAL_COLORS.length];
+  const flowerGroup = new THREE.Group();
+  flowerGroup.position.set(posX, posY, posZ);
+
+  // ── Lily pad ──────────────────────────────────────────────────────────────
+  const padShape = new THREE.Shape();
+  const padR = scale * 0.72;
+  const gapAngle = Math.PI * 0.18; // notch cut out of pad
+  padShape.absarc(0, 0, padR, gapAngle*0.5, Math.PI*2 - gapAngle*0.5, false);
+  padShape.lineTo(0, 0);
+  const padGeo = new THREE.ShapeGeometry(padShape, 32);
+  const padMat = new THREE.MeshStandardMaterial({
+    color: 0x2d6b30, emissive: 0x0d3010, emissiveIntensity: 0.35,
+    roughness: 0.75, metalness: 0.05,
+    transparent: true, opacity: 0.88, side: THREE.DoubleSide,
+  });
+  const padMesh = new THREE.Mesh(padGeo, padMat);
+  padMesh.rotation.x = -Math.PI / 2;
+  padMesh.position.y = 0.012; // just above water
+  flowerGroup.add(padMesh);
+
+  // Pad vein lines
+  const veinMat = new THREE.LineBasicMaterial({ color: 0x3d8a42, transparent: true, opacity: 0.5 });
+  for (let v = 0; v < 8; v++) {
+    const va = gapAngle*0.5 + (v / 7) * (Math.PI*2 - gapAngle);
+    const vPts = [
+      new THREE.Vector3(0, 0.015, 0),
+      new THREE.Vector3(Math.cos(va)*padR*0.9, 0.015, Math.sin(va)*padR*0.9),
+    ];
+    flowerGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(vPts), veinMat));
+  }
+
+  // Tiny water ripple ring around pad base
+  const ripRing = mesh(new THREE.RingGeometry(padR*0.95, padR*1.05, 40),
+    new THREE.MeshBasicMaterial({ color:0x60b8d0, transparent:true, opacity:0.22, side:THREE.DoubleSide }));
+  ripRing.rotation.x = -Math.PI/2;
+  ripRing.position.y = 0.005;
+  flowerGroup.add(ripRing);
+
+  // ── Stem rising from water ────────────────────────────────────────────────
+  const lean = (Math.random()-0.5)*0.04;
+  const stemCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(lean*scale, -0.02, lean*scale),
+    new THREE.Vector3(lean*scale*0.5, scale*0.18, lean*scale*0.3),
+    new THREE.Vector3(0, scale*0.38, 0),
+  ]);
+  const stemGeo = new THREE.TubeGeometry(stemCurve, 10, scale*0.028, 6, false);
+  const stemMat = new THREE.MeshStandardMaterial({
+    color: 0x3a7035, emissive: 0x122010, emissiveIntensity: 0.4,
+    roughness: 0.8,
+  });
+  const stemMesh = new THREE.Mesh(stemGeo, stemMat);
+  flowerGroup.add(stemMesh);
+
+  // ── Receptacle (center dome) at stem top ──────────────────────────────────
+  const STEM_TOP = scale * 0.38;
+  const receptGeo = new THREE.SphereGeometry(scale*0.13, 10, 8, 0, Math.PI*2, 0, Math.PI*0.55);
+  const receptMat = new THREE.MeshStandardMaterial({
+    color: 0xffee88, emissive: 0xffcc00, emissiveIntensity: 0.6,
+    roughness: 0.4, metalness: 0.1,
+  });
+  const receptMesh = new THREE.Mesh(receptGeo, receptMat);
+  receptMesh.rotation.x = Math.PI;
+  receptMesh.position.y = STEM_TOP;
+  flowerGroup.add(receptMesh);
+
+  // ── Stamens at stem top ───────────────────────────────────────────────────
+  const stamenGroup = new THREE.Group();
+  stamenGroup.position.y = STEM_TOP;
+  const STAMEN_COUNT = isMobile ? 8 : 18;
+  for (let s = 0; s < STAMEN_COUNT; s++) {
+    const sa = (s / 18) * Math.PI * 2;
+    const sr = scale * (0.03 + Math.random()*0.06);
+    const stHeight = scale * (0.08 + Math.random()*0.07);
+    const stGeo = new THREE.CylinderGeometry(scale*0.006, scale*0.006, stHeight, 4);
+    const stMat = new THREE.MeshStandardMaterial({ color:0xffdd44, emissive:0xffaa00, emissiveIntensity:0.7 });
+    const stMesh = new THREE.Mesh(stGeo, stMat);
+    stMesh.position.set(Math.cos(sa)*sr, stHeight*0.5, Math.sin(sa)*sr);
+    // Anther (tiny sphere at top)
+    const anthGeo = new THREE.SphereGeometry(scale*0.012, 4, 4);
+    const anthMesh = new THREE.Mesh(anthGeo, stMat);
+    anthMesh.position.y = stHeight * 0.5;
+    stMesh.add(anthMesh);
+    stamenGroup.add(stMesh);
+  }
+  flowerGroup.add(stamenGroup);
+
+  // ── Petal layers at stem top ──────────────────────────────────────────────
+  // Mobile: fewer petals per row for performance
+  const petalRows = isMobile ? [
+    { count: 5,  size: scale*0.32, yOff: 0,           angleOff: 0 },
+    { count: 7,  size: scale*0.42, yOff: scale*0.018, angleOff: Math.PI/7 },
+    { count: 8,  size: scale*0.50, yOff: scale*0.036, angleOff: Math.PI/14 },
+  ] : [
+    { count: 6,  size: scale*0.32, yOff: 0,           angleOff: 0 },
+    { count: 8,  size: scale*0.40, yOff: scale*0.018, angleOff: Math.PI/8 },
+    { count: 10, size: scale*0.50, yOff: scale*0.036, angleOff: Math.PI/16 },
+  ];
+
+  const allPetals = [];
+
+  petalRows.forEach((row, rowIdx) => {
+    for (let pi = 0; pi < row.count; pi++) {
+      const angle = (pi / row.count) * Math.PI * 2 + row.angleOff;
+
+      // ── THE FIX: correct hinge pivot ──────────────────────────────────────
+      // outerGroup: positioned around the stem, rotated to face outward
+      const outerGroup = new THREE.Group();
+      outerGroup.position.set(
+        Math.cos(angle) * scale * 0.07,
+        STEM_TOP + row.yOff,
+        Math.sin(angle) * scale * 0.07
+      );
+      outerGroup.rotation.y = angle; // face outward radially
+
+      // hingeGroup: this is what we rotate on X to open/close
+      // Initially closed = petals nearly vertical (pointing straight up)
+      const hingeGroup = new THREE.Group();
+      outerGroup.add(hingeGroup);
+
+      // petalMesh: base at y=0 (hinge point), tip points to y=+size
+      // Shape is in XY plane; we tilt it forward (rotation.x) to lay outward
+      const petalMesh = buildPetalMesh(row.size, colorSet);
+      // Rotate shape from XY plane into the correct starting orientation:
+      // petal lies in the XZ plane initially pointing up, base at origin
+      // We need base of petal (y=0 in shape) to be at hinge origin
+      // and the petal to open outward away from centre
+      // ShapeGeometry lies in XY, so we rotate -PI/2 on X to make it vertical in 3D
+      petalMesh.rotation.x = -Math.PI / 2; // shape now stands vertically, base at origin
+      hingeGroup.add(petalMesh);
+      flowerGroup.add(outerGroup);
+
+      allPetals.push({ hingeGroup, petalMesh, row: rowIdx, size: row.size });
+    }
+  });
+
+  // Soft ambient glow sprite
+  const glowC = document.createElement('canvas'); glowC.width = glowC.height = 64;
+  const gCtx = glowC.getContext('2d');
+  const gGrad = gCtx.createRadialGradient(32,32,0, 32,32,32);
+  gGrad.addColorStop(0, 'rgba(255,200,220,0.55)');
+  gGrad.addColorStop(1, 'rgba(255,150,180,0)');
+  gCtx.fillStyle = gGrad; gCtx.fillRect(0,0,64,64);
+  const glowSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+    map: new THREE.CanvasTexture(glowC),
+    blending: THREE.AdditiveBlending, transparent: true, depthWrite: false
+  }));
+  glowSprite.scale.set(scale*2.0, scale*2.0, 1);
+  glowSprite.position.y = STEM_TOP + scale * 0.2;
+  flowerGroup.add(glowSprite);
+
+  // Soft point light inside the flower
+  const flowerLight = new THREE.PointLight(0xffaac8, 0.8 * scale, 3.5 * scale);
+  flowerLight.position.y = STEM_TOP + scale * 0.1;
+  flowerGroup.add(flowerLight);
+
+  if (parentGroup) {
+    parentGroup.add(flowerGroup);
+  } else {
+    scene.add(flowerGroup);
+  }
+
+  // ── Update function called each frame ──────────────────────────────────────
+  // bloomT 0 = tight bud, 1 = fully open flower
+  // Hinge rotation on X:
+  //   closed bud  → hingeGroup.rotation.x ≈ 0        (petal stands vertical, cupped inward)
+  //   fully open  → hingeGroup.rotation.x ≈ +PI*0.55 (inner) to +PI*0.72 (outer, more flat)
+  const update = (t, bloomT, rotY) => {
+    flowerGroup.rotation.y = rotY;
+
+    allPetals.forEach(({ hingeGroup, petalMesh, row }) => {
+      // Stagger: inner row (0) opens first, outer last
+      const stagger = row * 0.22;
+      const localBloom = Math.max(0, Math.min(1, (bloomT - stagger) / (1.0 - stagger + 0.001)));
+      // Smooth ease-in-out
+      const ease = localBloom < 0.5
+        ? 2 * localBloom * localBloom
+        : 1 - Math.pow(-2 * localBloom + 2, 2) * 0.5;
+
+      // Open angle: inner petals stay more upright, outer petals splay flatter
+      const openAngle = Math.PI * (0.50 + row * 0.10); // 0.50, 0.60, 0.70 per row
+      hingeGroup.rotation.x = ease * openAngle;
+
+      // Subtle per-petal tremble when open
+      const tremble = Math.sin(t * 2.2 + hingeGroup.parent.rotation.y * 5 + row) * 0.03 * ease;
+      hingeGroup.rotation.z = tremble;
+
+      petalMesh.material.opacity      = 0.60 + ease * 0.28;
+      petalMesh.material.emissiveIntensity = 0.08 + ease * 0.24;
+    });
+
+    const pulse = 0.5 + 0.5 * Math.sin(t * 1.4 + phaseOffset);
+    glowSprite.material.opacity    = Math.min(1, bloomT * (0.4 + pulse * 0.3));
+    flowerLight.intensity          = bloomT * (0.7 + pulse * 0.5) * scale;
+  };
+
+  const flower = { group: flowerGroup, update, phase: phaseOffset };
+  lotusFlowers.push(flower);
+  return flower;
+}
+
+// ─── PLACE LOTUSES AT THE RED-MARKED POSITIONS ───────────────────────────────
+// From the image: 6 lotuses spread around the lantern at various heights
+// Left side high (~y=4.5, radius 5-6), left mid (~y=2.5, r=5),
+// left low (~y=0.5, r=5), right side high (~y=3, r=5),
+// right mid (~y=1.5, r=5), bottom-right (~y=-0.5, r=5)
+// We place them in world space, not attached to rotating tiers,
+// so they float serenely around the lantern
+
+// All lotuses sit ON the water surface (y = WATER_Y)
+// [x,   z,    scale, colorIdx, phaseOff]
+const LOTUS_DEFS_ALL = [
+  [ -5.5,  2.0,  1.15, 0, 0.0  ],
+  [ -6.5, -1.5,  1.05, 1, 1.1  ],
+  [ -3.8, -4.5,  0.92, 2, 2.2  ],
+  [  5.8,  1.5,  1.10, 1, 0.7  ],
+  [  6.2, -3.0,  1.00, 0, 1.8  ],
+  [  3.5, -5.5,  0.88, 2, 2.9  ],
+  [  0.5,  7.5,  0.80, 1, 3.5  ],
+  [ -2.0,  6.0,  0.75, 0, 4.2  ],
+];
+// Mobile: only 4 flowers to keep it smooth
+const LOTUS_DEFS = isMobile ? LOTUS_DEFS_ALL.slice(0, 4) : LOTUS_DEFS_ALL;
+
+LOTUS_DEFS.forEach(([x,z,sc,ci,ph]) => {
+  buildLotus(x, WATER_Y, z, sc, ci, ph, null);
+});
 
 // ─── UI WIRING ────────────────────────────────────────────────────────────────
 const slider=(id,cb)=>document.getElementById(id).addEventListener('input',cb);
@@ -650,12 +1178,21 @@ window.addEventListener('resize',()=>{
 // ─── ANIMATION ───────────────────────────────────────────────────────────────
 const clock=new THREE.Clock();
 let r1=0,r2=0,r3=0,r4=0;
-const SPEED=[0.10,-0.065,0.085,-0.055];
+const SPEED=[0.13,-0.085,0.11,-0.072];
+
+// Each lotus blooms individually on load — staggered start
+// Bloom duration: 6 seconds each, staggered by 1.2s
+const BLOOM_START_DELAY  = 0.8;  // seconds before first bloom begins
+const BLOOM_DURATION     = 5.5;  // seconds to go from bud to full
+const BLOOM_STAGGER      = 1.0;  // seconds between each flower's bloom start
+
+// After full bloom, flowers also gently rotate around their own Y axis
+// matching the lantern's general rotational feel
 
 function animate() {
   requestAnimationFrame(animate);
-  const t=clock.getElapsedTime();
-  const dt=Math.min(clock.getDelta(),0.05);
+  const t    = clock.getElapsedTime();
+  const dt   = Math.min(clock.getDelta(), 0.05);
 
   velTheta *= 0.92; velPhi *= 0.92;
   camTheta += velTheta; camPhi = Math.max(0.05,Math.min(0.95,camPhi+velPhi));
@@ -691,8 +1228,40 @@ function animate() {
   });
 
   const breathe=1+0.15*Math.sin(t*0.35)+0.08*Math.sin(t*0.82);
-  coreLight.intensity=8*breathe;
-  topLight.intensity=4*breathe;
+  coreLight.intensity=11*breathe;
+  topLight.intensity=6*breathe;
+
+  // ── Animate water ─────────────────────────────────────────────────────────
+  waterTex.offset.x = t * 0.008;
+  waterTex.offset.y = t * 0.005;
+  waterMat.emissiveIntensity = 0.3 + 0.2 * Math.sin(t * 0.7);
+
+  // Ripple rings expand and fade
+  ripples.forEach((rip) => {
+    const rt = ((t * rip.speed + rip.phase) % (Math.PI * 2)) / (Math.PI * 2);
+    const rScale = 0.3 + rt * 5.5;
+    rip.mesh.scale.set(rScale, rScale, 1);
+    rip.mesh.material.opacity = Math.max(0, 0.22 * (1 - rt));
+  });
+
+  // ── Animate lotus flowers ─────────────────────────────────────────────────
+  lotusFlowers.forEach((flower, fi) => {
+    const myStart = BLOOM_START_DELAY + fi * BLOOM_STAGGER;
+    const elapsed = t - myStart;
+    // bloomT: 0→1 over BLOOM_DURATION, clamped
+    let bloomT = Math.max(0, Math.min(1, elapsed / BLOOM_DURATION));
+
+    // After fully bloomed, gently breathe (subtle micro-open/close)
+    if (bloomT >= 1.0) {
+      const microBreath = Math.sin(t * 0.28 + flower.phase) * 0.04;
+      bloomT = 1.0 + microBreath; // stays near 1
+    }
+
+    // Slow Y rotation matching lantern feel, but each at own speed
+    const rotY = t * 0.055 * P.rotSpeed * (fi % 2 === 0 ? 1 : -1) + flower.phase;
+
+    flower.update(t, bloomT, rotY);
+  });
 
   renderer.render(scene,camera);
 }
